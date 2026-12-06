@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRFC.NS — Share Telemetry</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <span class="brand-name">IRFC.NS</span>
+        <span class="nse-tag">NSE</span>
+        <span class="sub-name">Indian Railway Finance Corporation</span>
+      </div>
+      <div class="nav-right">
+        <span class="pill" id="regimeBadge">--</span>
+        <span class="pill" id="anomalyBadge">--</span>
+        <span class="pill" id="killSwitchBadge">--</span>
+        <button id="refreshBtn" class="btn-refresh" type="button">Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Main Column (Groww-style) -->
+    <section class="main-col">
+      <!-- Price Hero -->
+      <div class="price-hero">
+        <div class="price-row">
+          <span class="hero-price" id="livePrice">₹--</span>
+          <span class="hero-change" id="periodChange">--</span>
+          <span class="hero-period-label" id="periodLabel">1D</span>
+        </div>
+        <div class="hero-meta" id="asOfDate">As of --</div>
+      </div>
+
+      <!-- Main Chart -->
+      <div class="chart-box" id="chartBox">
+        <div class="fs-header" id="fsHeader">
+          <div class="fs-left">
+            <span class="brand-name">IRFC.NS</span>
+            <span class="fs-price" id="fsPrice">₹--</span>
+            <span class="fs-change" id="fsChange">--</span>
+          </div>
+          <button class="mode-btn" id="exitFsBtn" type="button">Close (Esc)</button>
+        </div>
+        <div id="mainChart" class="chart-canvas"></div>
+        <div class="chart-controls">
+          <div class="tf-group" id="tfButtons">
+            <button class="tf-btn" data-tf="1D">1D</button>
+            <button class="tf-btn" data-tf="1W">1W</button>
+            <button class="tf-btn active" data-tf="1M">1M</button>
+            <button class="tf-btn" data-tf="3M">3M</button>
+            <button class="tf-btn" data-tf="6M">6M</button>
+            <button class="tf-btn" data-tf="1Y">1Y</button>
+            <button class="tf-btn" data-tf="3Y">3Y</button>
+            <button class="tf-btn" data-tf="ALL">ALL</button>
+          </div>
+          <div class="mode-group">
+            <button class="mode-btn active" id="modeLine" type="button">Line</button>
+            <button class="mode-btn" id="modeCandle" type="button">Candle</button>
+            <button class="mode-btn active" id="toggleForecast" type="button">Forecast</button>
+            <button class="mode-btn" id="expandChartBtn" type="button" title="Toggle Fullscreen (F)">Expand ⛶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section Tabs -->
+      <div class="section-tabs" id="sectionTabs">
+        <button class="sec-tab active" data-sec="overview">Overview</button>
+        <button class="sec-tab" data-sec="forecast">Forecast &amp; Models</button>
+        <button class="sec-tab" data-sec="peers">Peers</button>
+        <button class="sec-tab" data-sec="news">News &amp; Filings</button>
+      </div>
+
+      <!-- Tab: Overview -->
+      <div class="sec-pane active" id="pane-overview">
+        <div class="card">
+          <h3 class="card-title">Performance</h3>
+          <div class="range-grid">
+            <div class="range-item">
+              <div class="range-labels">
+                <span>Today's Low<strong id="dayLow">₹--</strong></span>
+                <span>Today's High<strong id="dayHigh">₹--</strong></span>
+              </div>
+              <div class="range-bar"><div class="range-dot" id="dayDot"></div></div>
+            </div>
+            <div class="range-item">
+              <div class="range-labels">
+                <span>52W Low<strong id="w52Low">₹--</strong></span>
+                <span>52W High<strong id="w52High">₹--</strong></span>
+              </div>
+              <div class="range-bar"><div class="range-dot" id="w52Dot"></div></div>
+            </div>
+          </div>
+          <div class="mini-stats" id="perfStats"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Fundamentals &amp; Technicals</h3>
+            <span class="muted-mono" id="quarterLabel">--</span>
+          </div>
+          <div class="kv-grid" id="vitalsGrid"></div>
+        </div>
+      </div>
+
+      <!-- Tab: Forecast & Models -->
+      <div class="sec-pane" id="pane-forecast">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Predicted Future INR Candlesticks</h3>
+            <div class="inline-tabs" id="modelTabs">
+              <button class="mini-tab active" data-model="ensemble">Ensemble</button>
+              <button class="mini-tab" data-model="lightgbm">LightGBM</button>
+              <button class="mini-tab" data-model="seq_cnn_gru">1D-CNN+GRU</button>
+              <button class="mini-tab" data-model="chronos3">Chronos-3</button>
+              <button class="mini-tab" data-model="pattern_matcher">Pattern</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="forecastTable">
+              <thead>
+                <tr>
+                  <th>Step</th>
+                  <th>Date</th>
+                  <th>Open</th>
+                  <th>High</th>
+                  <th>Low</th>
+                  <th>Close</th>
+                  <th>10–90% Band</th>
+                  <th>Change</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Model Comparison &amp; Out-of-Sample Accuracy</h3>
+          <div class="table-wrap">
+            <table class="data-table" id="modelBreakdownTable">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Weight</th>
+                  <th>t+1</th>
+                  <th>t+3</th>
+                  <th>t+5</th>
+                  <th>OOS MAE</th>
+                  <th>Dir Acc</th>
+                  <th>Band Cov</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">On-Flight Correction &amp; Stored Forecast Ledger</h3>
+            <span class="muted-mono" id="onlineCorrStatus">--</span>
+          </div>
+          <div class="kv-grid" id="onlineCorrGrid"></div>
+          <div class="table-wrap">
+            <table class="data-table" id="ledgerTable">
+              <thead>
+                <tr>
+                  <th>Origin</th>
+                  <th>Target</th>
+                  <th>Step</th>
+                  <th>Pred (₹)</th>
+                  <th>Actual (₹)</th>
+                  <th>Error (₹)</th>
+                  <th>In Band</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Top 3-Candle Historical Matches</h3>
+            <span class="muted-mono" id="patternWinRate">--</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="patternTable">
+              <thead>
+                <tr>
+                  <th>Ticker</th>
+                  <th>Date</th>
+                  <th>Similarity</th>
+                  <th>DTW</th>
+                  <th>Next 1D</th>
+                  <th>Next 5D</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Peers -->
+      <div class="sec-pane" id="pane-peers">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">IRFC vs Peers Spread</h3>
+            <div class="inline-tabs" id="peerToggles">
+              <button class="mini-tab active" data-window="1d">1D</button>
+              <button class="mini-tab" data-window="5d">5D</button>
+              <button class="mini-tab" data-window="20d">20D</button>
+            </div>
+          </div>
+          <div id="peerChart" class="chart-peer"></div>
+        </div>
+      </div>
+
+      <!-- Tab: News -->
+      <div class="sec-pane" id="pane-news">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">FinBERT News &amp; BSE Filings</h3>
+            <span class="muted-mono" id="newsCountMeta">--</span>
+          </div>
+          <div class="news-list" id="newsFeed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sticky Forecast Summary Card (Groww sidebar pattern) -->
+    <aside class="side-col">
+      <div class="card side-card">
+        <div class="side-head">
+          <span class="card-title" id="sideTitle">1M Forecast</span>
+          <span class="muted-mono" id="sideModelTag">Ensemble + Chronos-3</span>
+        </div>
+
+        <div class="side-target">
+          <div>
+            <div class="muted-xs" id="sideTargetLabel">Target Close</div>
+            <div class="side-target-price" id="sideTargetPrice">₹--</div>
+          </div>
+          <div class="side-target-right">
+            <div class="muted-xs">Expected Move</div>
+            <div class="side-target-chg" id="sideTargetChg">--%</div>
+          </div>
+        </div>
+
+        <div class="side-band" id="sideBand">10th–90th Band: ₹-- – ₹--</div>
+
+        <div class="side-list" id="sideForecastList"></div>
+
+        <div class="side-divider"></div>
+
+        <div class="side-metrics" id="sideMetrics"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
